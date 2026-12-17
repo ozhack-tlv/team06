@@ -14,11 +14,10 @@ import { MoedB } from "./views/MoedB";
 import { TeacherChat } from "./views/TeacherChat";
 import { LostFound } from "./views/LostFound";
 import { AiHelper, type AiMsg } from "./views/AiHelper";
-import { More } from "./views/More";
 
 const TABS: [string, string][] = [
   ["today", "היום"], ["exams", "מבחנים והגשות"], ["grades", "ציונים ומשוב"], ["tt", "מערכת"], ["plan", "מה לתרגל"],
-  ["moedb", "מועד ב׳"], ["tchat", "צ׳אט עם מורים"], ["lf", "אבדות ומציאות"], ["ai", "עוזר לימודי AI"], ["more", "עוד"],
+  ["moedb", "מועד ב׳"], ["tchat", "צ׳אט עם מורים"], ["lf", "אבדות ומציאות"], ["ai", "עוזר לימודי AI"],
 ];
 
 const LIGHT = "(prefers-color-scheme: light)";
@@ -86,7 +85,6 @@ export function OzApp({ initial }: { initial: Profile }) {
             )}
             {tab === "lf" && <LostFound P={P} today={today} />}
             {tab === "ai" && <AiHelper P={P} today={today} msgs={aiMsgs} setMsgs={setAiMsgs} />}
-            {tab === "more" && <More />}
           </section>
         )}
       </div>
