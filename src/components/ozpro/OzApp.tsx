@@ -12,7 +12,7 @@ import { Plan } from "./views/Plan";
 import { Grades } from "./views/Grades";
 import { MoedB } from "./views/MoedB";
 import { TeacherChat, type TeacherMsg } from "./views/TeacherChat";
-import { LostFound, LF_SEED, type LfItem } from "./views/LostFound";
+import { LostFound } from "./views/LostFound";
 import { AiHelper, type AiMsg } from "./views/AiHelper";
 import { More } from "./views/More";
 
@@ -40,7 +40,6 @@ export function OzApp() {
   const [grades, setGrades] = useState<Grade[] | null>(null);
   const [chats, setChats] = useState<Record<string, TeacherMsg[]>>({});
   const [aiMsgs, setAiMsgs] = useState<AiMsg[]>([]);
-  const [lf, setLf] = useState<LfItem[]>(LF_SEED);
 
   const summary = useMemo(() => (P && grades ? summarize(P, today, grades) : null), [P, grades, today]);
 
@@ -95,7 +94,7 @@ export function OzApp() {
               <TeacherChat P={P} today={today} chats={chats}
                 addMsg={(t, m) => setChats((c) => ({ ...c, [t]: [...(c[t] || []), m] }))} />
             )}
-            {tab === "lf" && <LostFound P={P} today={today} items={lf} setItems={setLf} />}
+            {tab === "lf" && <LostFound P={P} today={today} />}
             {tab === "ai" && <AiHelper P={P} today={today} msgs={aiMsgs} setMsgs={setAiMsgs} />}
             {tab === "more" && <More />}
           </section>

@@ -1,22 +1,11 @@
 "use client";
-import { useState } from "react";
+// Lost and found board. Items, photos and comments are saved in the database (tables lf_items, lf_comments),
+// so everyone at school sees the same board.
+import { useEffect, useState } from "react";
 import { classLabel, dmy, type Ctx } from "@/lib/ozpro/logic";
+import { MAX_IMAGE_CHARS, type LfItem } from "@/lib/ozpro/lostfound";
+import { addLfComment, createLfItem, toggleLfStatus } from "@/lib/ozpro/lostfound-actions";
 import { Hd } from "../ui";
-
-export type LfComment = { by: string; date: string; text: string };
-export type LfItem = {
-  id: number; title: string; desc: string; loc: string; date: string; by: string;
-  icon: string; color: string; img: string | null; status: "open" | "claimed"; comments: LfComment[];
-};
-
-// 3 example items to start with.
-export const LF_SEED: LfItem[] = [
-  { id: 3, title: "בקבוק מים שקוף עם מדבקות", desc: "נמצא במגרש הספורט אחרי האימון.", loc: "מגרש הספורט", date: "2026-12-08", by: "עומר, יא2", icon: "bottle", color: "#0891b2", img: null, status: "claimed",
-    comments: [{ by: "נויה, יא1", date: "2026-12-09", text: "זה שלי! יש עליו מדבקה של להקה, אפשר לקחת?" }, { by: "עומר, יא2", date: "2026-12-09", text: "כן, בוא/י אליי אחרי השיעור הבא" }] },
-  { id: 2, title: "קופסת אוכל ירוקה", desc: "נשכחה בחדר האוכל, יש עליה מדבקת דינוזאור.", loc: "חדר אוכל", date: "2026-12-14", by: "תמר, ז׳3", icon: "box", color: "#16a34a", img: null, status: "open",
-    comments: [{ by: "דניאל, ז׳1", date: "2026-12-14", text: "זה לא שלי, אבל ראיתי דומה אצל חברה שלי בכיתה — אשאל אותה" }] },
-  { id: 1, title: "צרור מפתחות עם מחזיק כחול", desc: "נמצא ליד הכניסה לבניין A, יום שלישי בבוקר.", loc: "בניין A, קומת קרקע", date: "2026-12-10", by: "לירון, ט׳2", icon: "key", color: "#2563eb", img: null, status: "open", comments: [] },
-];
 
 const LF_ICONS: Record<string, React.ReactNode> = {
   key: <svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" /><path d="M11 11l9 9M17 17l2-2M20 20l2-2" /></svg>,
@@ -26,13 +15,34 @@ const LF_ICONS: Record<string, React.ReactNode> = {
 
 function Media({ it, big }: { it: LfItem; big?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element -- user photo as a data URL
-  if (it.img) return <img src={it.img} alt={it.title} className={big ? "lfbig" : ""} />;
+  if (it.image) return <img src={it.image} alt={it.title} className={big ? "lfbig" : ""} />;
   return <div className="lfph" style={{ background: it.color }}>{LF_ICONS[it.icon] || LF_ICONS.box}</div>;
 }
 
-type Props = Ctx & { items: LfItem[]; setItems: (f: (x: LfItem[]) => LfItem[]) => void };
+// Phone photos are several MB. Shrink to at most 800px and save as JPEG, so it fits in the database.
+function shrinkImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.onerror = () => reject(new Error("לא הצלחנו לקרוא את התמונה."));
+    img.src = URL.createObjectURL(file);
+  });
+}
 
-export function LostFound({ P, today, items, setItems }: Props) {
+export function LostFound({ P, today }: Ctx) {
+  const [items, setItems] = useState<LfItem[] | null>(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [version, setVersion] = useState(0); // change it to load the board again
+  const reload = () => setVersion((v) => v + 1);
+
   const [selId, setSelId] = useState<number | null>(null);
   const [form, setForm] = useState(false);
   const [title, setTitle] = useState("");
@@ -40,25 +50,53 @@ export function LostFound({ P, today, items, setItems }: Props) {
   const [desc, setDesc] = useState("");
   const [img, setImg] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const [comment, setComment] = useState("");
   const me = P.name + ", " + classLabel(P);
 
-  const update = (id: number, f: (it: LfItem) => LfItem) => setItems((xs) => xs.map((x) => (x.id === id ? f(x) : x)));
-  const addComment = (id: number, text: string) => update(id, (it) => ({ ...it, comments: [...it.comments, { by: me, date: today, text }] }));
+  useEffect(() => {
+    let stale = false;
+    fetch("/api/lostfound")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        if (!stale) { setItems(data.items); setLoadErr(""); }
+      })
+      .catch((e) => { if (!stale) setLoadErr("לא הצלחנו לטעון את הלוח: " + (e instanceof Error ? e.message : String(e))); });
+    return () => { stale = true; };
+  }, [version]);
+  useEffect(() => {
+    const t = setInterval(() => setVersion((v) => v + 1), 20000); // see new items and comments from others
+    return () => clearInterval(t);
+  }, []);
 
-  function onFile(f?: File) {
+  async function onFile(f?: File) {
     if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => setImg(String(rd.result));
-    rd.readAsDataURL(f);
+    try {
+      const small = await shrinkImage(f);
+      if (small.length > MAX_IMAGE_CHARS) { setErr("התמונה גדולה מדי, נסו תמונה אחרת."); return; }
+      setImg(small); setErr("");
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
   }
-  function publish() {
+  async function publish() {
     if (!title.trim() || !loc.trim()) { setErr("נא למלא לפחות כותרת ומיקום."); return; }
-    setItems((xs) => [{ id: Math.max(0, ...xs.map((x) => x.id)) + 1, title: title.trim(), desc: desc.trim() || "—", loc: loc.trim(), date: today, by: me, icon: "box", color: "#6b7280", img, status: "open", comments: [] }, ...xs]);
+    setBusy(true);
+    const res = await createLfItem({ title, description: desc || "—", location: loc, date: today, postedBy: me, image: img });
+    setBusy(false);
+    if (res.error) { setErr(res.error); return; }
     setForm(false); setTitle(""); setLoc(""); setDesc(""); setImg(null); setErr("");
+    reload();
+  }
+  async function comment_(id: number, text: string) {
+    await addLfComment(id, me, text, today);
+    reload();
+  }
+  async function toggle(id: number) {
+    await toggleLfStatus(id);
+    reload();
   }
 
-  const it = items.find((x) => x.id === selId);
+  const it = items?.find((x) => x.id === selId);
   if (it) {
     return (
       <div className="card">
@@ -68,20 +106,18 @@ export function LostFound({ P, today, items, setItems }: Props) {
           <b style={{ fontSize: 17 }}>{it.title}</b>
           <span className={"status " + (it.status === "open" ? "st-pending" : "st-ok")}>{it.status === "open" ? "עדיין מחפשים בעלים" : "נמצא בעלים"}</span>
         </div>
-        <p className="mu" style={{ marginTop: 4 }}>{it.desc}</p>
-        <p className="mu">נמצא ב: {it.loc} · {dmy(it.date)} · פורסם על ידי {it.by}</p>
+        <p className="mu" style={{ marginTop: 4 }}>{it.description}</p>
+        <p className="mu">נמצא ב: {it.location} · {dmy(it.date)} · פורסם על ידי {it.postedBy}</p>
         <div style={{ marginTop: 10, display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button className="btn o" onClick={() => addComment(it.id, "זה שלי! אשמח ליצור קשר כדי לקבל את זה בחזרה.")}>זה שלי!</button>
-          <button className="btn g" onClick={() => update(it.id, (x) => ({ ...x, status: x.status === "open" ? "claimed" : "open" }))}>
-            {it.status === "open" ? "סימון כ״נמצא בעלים״" : "פתיחה מחדש"}
-          </button>
+          <button className="btn o" onClick={() => comment_(it.id, "זה שלי! אשמח ליצור קשר כדי לקבל את זה בחזרה.")}>זה שלי!</button>
+          <button className="btn g" onClick={() => toggle(it.id)}>{it.status === "open" ? "סימון כ״נמצא בעלים״" : "פתיחה מחדש"}</button>
         </div>
         <h3>תגובות ({it.comments.length})</h3>
         {!it.comments.length && <p className="mu">אין עדיין תגובות.</p>}
-        {it.comments.map((c, i) => <div key={i} className="cmt"><b>{c.by}</b> · <span className="mu">{dmy(c.date)}</span><div>{c.text}</div></div>)}
+        {it.comments.map((c) => <div key={c.id} className="cmt"><b>{c.author}</b> · <span className="mu">{dmy(c.date)}</span><div>{c.body}</div></div>)}
         <div className="inprow" style={{ marginTop: 10 }}>
           <input type="text" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="הוסיפו תגובה..." />
-          <button className="btn" onClick={() => { if (comment.trim()) { addComment(it.id, comment.trim()); setComment(""); } }}>שליחה</button>
+          <button className="btn" onClick={() => { if (comment.trim()) { comment_(it.id, comment.trim()); setComment(""); } }}>שליחה</button>
         </div>
       </div>
     );
@@ -92,7 +128,7 @@ export function LostFound({ P, today, items, setItems }: Props) {
       <div className="card">
         <Hd icon="lf">אבדות ומציאות</Hd>
         <p className="mu">מצאתם משהו? העלו תמונה. איבדתם משהו? חפשו כאן ותגיבו.</p>
-        <button className="btn" onClick={() => { setForm(!form); setImg(null); }}>{form ? "ביטול" : "פרסום פריט חדש"}</button>
+        <button className="btn" onClick={() => { setForm(!form); setImg(null); setErr(""); }}>{form ? "ביטול" : "פרסום פריט חדש"}</button>
         {form && (
           <div className="fp-box">
             <div className="grid">
@@ -104,18 +140,21 @@ export function LostFound({ P, today, items, setItems }: Props) {
             {/* eslint-disable-next-line @next/next/no-img-element -- preview of the chosen photo */}
             {img && <img src={img} alt="" style={{ maxHeight: 120, borderRadius: 10, marginTop: 8 }} />}
             {err && <div className="box warn">{err}</div>}
-            <div style={{ marginTop: 10 }}><button className="btn o" onClick={publish}>פרסום</button></div>
+            <div style={{ marginTop: 10 }}><button className="btn o" onClick={publish} disabled={busy}>{busy ? "מפרסם..." : "פרסום"}</button></div>
           </div>
         )}
       </div>
       <div className="card">
+        {loadErr && <div className="box warn">{loadErr}</div>}
+        {!items && !loadErr && <p className="mu">טוען...</p>}
+        {items && !items.length && <p className="mu">אין עדיין פריטים.</p>}
         <div className="lfgrid">
-          {items.map((x) => (
+          {items?.map((x) => (
             <div key={x.id} className="lfcard" onClick={() => setSelId(x.id)}>
               <div className="lfimg"><Media it={x} /></div>
               <div className="lfbody">
                 <b>{x.title}</b>
-                <div className="lfmeta">{x.loc} · {dmy(x.date)}</div>
+                <div className="lfmeta">{x.location} · {dmy(x.date)}</div>
                 <span className={"status " + (x.status === "open" ? "st-pending" : "st-ok")}>{x.status === "open" ? "מחפשים בעלים" : "נמצא בעלים"}</span>{" "}
                 <span className="mu">{x.comments.length} תגובות</span>
               </div>
