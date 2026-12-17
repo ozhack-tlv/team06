@@ -10,7 +10,7 @@ import { Exams } from "./views/Exams";
 import { Timetable } from "./views/Timetable";
 import { Plan } from "./views/Plan";
 import { Grades } from "./views/Grades";
-import { MoedB, type MoedBRequest } from "./views/MoedB";
+import { MoedB } from "./views/MoedB";
 import { TeacherChat, type TeacherMsg } from "./views/TeacherChat";
 import { LostFound, LF_SEED, type LfItem } from "./views/LostFound";
 import { AiHelper, type AiMsg } from "./views/AiHelper";
@@ -38,7 +38,6 @@ export function OzApp() {
   const [today, setToday] = useState(DEFAULT_TODAY);
   // Per-session data (kept while switching tabs, reset when the profile changes)
   const [grades, setGrades] = useState<Grade[] | null>(null);
-  const [moedB, setMoedB] = useState<MoedBRequest[]>([]);
   const [chats, setChats] = useState<Record<string, TeacherMsg[]>>({});
   const [aiMsgs, setAiMsgs] = useState<AiMsg[]>([]);
   const [lf, setLf] = useState<LfItem[]>(LF_SEED);
@@ -91,7 +90,7 @@ export function OzApp() {
               <Grades P={P} today={today} grades={grades} summary={summary}
                 onConnect={() => setGrades(demoGrades(P, today))} onDisconnect={() => setGrades(null)} />
             )}
-            {tab === "moedb" && <MoedB P={P} today={today} requests={moedB} setRequests={setMoedB} />}
+            {tab === "moedb" && <MoedB P={P} today={today} />}
             {tab === "tchat" && (
               <TeacherChat P={P} today={today} chats={chats}
                 addMsg={(t, m) => setChats((c) => ({ ...c, [t]: [...(c[t] || []), m] }))} />
