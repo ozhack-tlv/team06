@@ -28,12 +28,12 @@ function subscribeScheme(onChange: () => void) {
   return () => mq.removeEventListener("change", onChange);
 }
 
-export function OzApp() {
+export function OzApp({ initial }: { initial: Profile }) {
   // Theme: follows the computer's light/dark setting until the student presses the ☀/☾ button.
   const prefersLight = useSyncExternalStore(subscribeScheme, () => matchMedia(LIGHT).matches, () => false);
   const [themeChoice, setTheme] = useState<"dark" | "light" | null>(null);
-  const theme = themeChoice ?? (prefersLight ? "light" : "dark");
-  const [P, setP] = useState<Profile | null>(null);
+  const theme = themeChoice ?? "light"; void prefersLight;
+  const [P, setP] = useState<Profile | null>(initial);
   const [tab, setTab] = useState("today");
   const [today, setToday] = useState(DEFAULT_TODAY);
   // Per-session data (kept while switching tabs, reset when the profile changes)
@@ -49,14 +49,6 @@ export function OzApp() {
   return (
     <div className="oz" data-theme={theme}>
       <div className="wrap">
-        <header>
-          {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
-          <img src="/ozpro-logo.png" alt="OzPro" />
-          <div className="brand">Oz<b>Pro</b><small>תיכון עמוס עוז · הלוח האישי שלי</small></div>
-          <div className="sp" />
-          {P && <button className="ib" onClick={() => setP(null)}>החלפת פרופיל</button>}
-          <button className="ib" title="מצב כהה / בהיר" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>☀ / ☾</button>
-        </header>
 
         {!P ? (
           <Onboarding onDone={start} />

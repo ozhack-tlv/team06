@@ -3,9 +3,9 @@
 // approved requests become the list for the exam supervisor.
 // Requests are saved in the database (table moedb_requests), so everyone sees the same list.
 import { useEffect, useState } from "react";
-import { addD, diff, DN, dmy, dow, events, gl, gradeOf, isHol, numOf, type Ctx, type Ev } from "@/lib/ozpro/logic";
+import { addD, diff, dmy, dow, events, isHol, type Ctx, type Ev } from "@/lib/ozpro/logic";
 import type { MoedBRequest, MoedBStatus } from "@/lib/ozpro/moedb";
-import { createMoedBRequest, setMoedBStatus } from "@/lib/ozpro/moedb-actions";
+import { createMoedBRequest } from "@/lib/ozpro/moedb-actions";
 import { Hd } from "../ui";
 
 function moedBWindow(ev: Ev[]) {
@@ -21,7 +21,6 @@ function candidates(ev: Ev[], today: string) {
     .filter((e) => { const k = e.d + "|" + e.t; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => b.d.localeCompare(a.d));
 }
-const clsLabel = (cls: string) => `${gl(gradeOf(cls))}${numOf(cls)}`;
 const STATUS_TEXT = { approved: "אושר", rejected: "נדחה", pending: "ממתין לאישור רכזת השכבה" };
 const STATUS_CLS = { approved: "st-ok", rejected: "st-no", pending: "st-pending" };
 
@@ -75,20 +74,14 @@ export function MoedB({ P, today }: Ctx) {
     const e = check(date); if (e) { setErr(e); return; }
     const x = cands[exam];
     setBusy(true);
-    const res = await createMoedBRequest({ grade: P.grade, cls: P.cls, studentName: P.name, examTitle: x.t, examDate: x.d, moedbDate: date, reason });
+    const res = await createMoedBRequest({ examTitle: x.t, examDate: x.d, moedbDate: date, reason });
     setBusy(false);
     setErr(res.error || "");
     reload();
   }
-  async function setStatus(id: number, status: MoedBStatus) {
-    await setMoedBStatus(id, status);
-    reload();
-  }
 
   const all = requests || [];
-  const mine = all.filter((r) => r.cls === P.cls && r.studentName === P.name);
-  const pending = all.filter((r) => r.status === "pending");
-  const approved = all.filter((r) => r.status === "approved").sort((a, b) => a.moedbDate.localeCompare(b.moedbDate));
+  const mine = all;
   const loading = <p className="mu">טוען...</p>;
 
   return (
@@ -134,29 +127,6 @@ export function MoedB({ P, today }: Ctx) {
         ))}
       </div>
 
-      <div className="card">
-        <Hd icon="moedb">תצוגת רכזת שכבה {gl(P.grade)} (הדמיה)</Hd>
-        <p className="mu">אישור בלחיצה אחת, במקום חתימה על טופס. כאן מופיעות הבקשות של כל השכבה, מכל המחשבים.</p>
-        {!requests ? loading : !pending.length && <p className="mu">אין בקשות הממתינות לאישור.</p>}
-        {pending.map((r) => (
-          <div key={r.id} className="mbrow">
-            <div style={{ flex: 1 }}><b>{r.examTitle}</b><div className="mu">{clsLabel(r.cls)} · {r.studentName} · {r.reason} · מבוקש {dmy(r.moedbDate)}</div></div>
-            <button className="btn" style={{ padding: "6px 14px" }} onClick={() => setStatus(r.id, "approved")}>אישור</button>
-            <button className="btn g" style={{ padding: "6px 14px" }} onClick={() => setStatus(r.id, "rejected")}>דחייה</button>
-          </div>
-        ))}
-      </div>
-
-      <div className="card">
-        <Hd icon="moedb">רשימה למשגיח</Hd>
-        {!requests ? loading : !approved.length && <p className="mu">אין עדיין בקשות מאושרות.</p>}
-        {approved.map((r, i) => (
-          <div key={r.id}>
-            {(i === 0 || approved[i - 1].moedbDate !== r.moedbDate) && <h3>{DN[dow(r.moedbDate)]} {dmy(r.moedbDate)}</h3>}
-            <div className="mbrow"><div style={{ flex: 1 }}><b>{r.studentName}</b> · {clsLabel(r.cls)}<div className="mu">{r.examTitle}</div></div></div>
-          </div>
-        ))}
-      </div>
     </>
   );
 }

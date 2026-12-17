@@ -1,10 +1,12 @@
 import { connection } from "next/server";
+import { getUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import type { LfComment, LfItem } from "@/lib/ozpro/lostfound";
 
 // GET /api/lostfound → all items (newest first) with their comments.
 export async function GET() {
   await connection(); // always read fresh data from the database
+  if (!(await getUser())) return Response.json({ error: "לא מחובר" }, { status: 401 });
   try {
     const items = await sql`
       select id, title, description, location, to_char(found_on, 'YYYY-MM-DD') as found_on,

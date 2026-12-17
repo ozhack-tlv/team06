@@ -117,3 +117,7 @@ textarea{width:100%;background:var(--inp);border:1px solid var(--line);border-ra
 ul.list{list-style:disc;padding-inline-start:18px}
 ol.steps{list-style:decimal}
 }
+
+/* Inside the new login screen the onboarding intro card is not needed. */
+.oz.in-login .hero{display:none}
+.oz.in-login .card{box-shadow:var(--sh)}

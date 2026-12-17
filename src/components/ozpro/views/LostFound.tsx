@@ -81,14 +81,14 @@ export function LostFound({ P, today }: Ctx) {
   async function publish() {
     if (!title.trim() || !loc.trim()) { setErr("נא למלא לפחות כותרת ומיקום."); return; }
     setBusy(true);
-    const res = await createLfItem({ title, description: desc || "—", location: loc, date: today, postedBy: me, image: img });
+    const res = await createLfItem({ title, description: desc || "—", location: loc, date: today, image: img });
     setBusy(false);
     if (res.error) { setErr(res.error); return; }
     setForm(false); setTitle(""); setLoc(""); setDesc(""); setImg(null); setErr("");
     reload();
   }
   async function comment_(id: number, text: string) {
-    await addLfComment(id, me, text, today);
+    await addLfComment(id, text, today);
     reload();
   }
   async function toggle(id: number) {

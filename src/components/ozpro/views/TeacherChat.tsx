@@ -23,7 +23,7 @@ export function TeacherChat({ P, today }: Ctx) {
 
   useEffect(() => {
     let stale = false;
-    fetch(`/api/teacher-messages?cls=${encodeURIComponent(P.cls)}&student=${encodeURIComponent(P.name)}`)
+    fetch("/api/teacher-messages?read=1")
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || res.statusText);
@@ -43,7 +43,7 @@ export function TeacherChat({ P, today }: Ctx) {
 
   async function save(kind: "msg" | "lesson", body: string) {
     setBusy(true);
-    const res = await sendTeacherMessage({ cls: P.cls, studentName: P.name, teacher: cur.teacher, kind, body, date: today });
+    const res = await sendTeacherMessage({ teacher: cur.teacher, kind, body, date: today });
     setBusy(false);
     if (res.error) { setErr(res.error); return false; }
     setVersion((v) => v + 1);
@@ -84,11 +84,11 @@ export function TeacherChat({ P, today }: Ctx) {
           {!messages && !err && <p className="mu">טוען...</p>}
           {messages && !msgs.length && <p className="mu">עדיין לא שלחתם הודעה למורה הזה.</p>}
           {msgs.map((m) => (
-            <div key={m.id} className="msg me">
+            <div key={m.id} className={"msg " + (m.fromTeacher ? "ai" : "me")}>
               <div className={"bub" + (m.kind === "lesson" ? " lesson" : "")}>
                 {m.kind === "lesson" && <><b>בקשת שיעור פרטני</b><br /></>}
                 {m.body}
-                <div className="mu" style={{ marginTop: 4, fontSize: 10.5 }}>{dmy(m.date)} · נשלח · ממתין לתשובת המורה</div>
+                <div className="mu" style={{ marginTop: 4, fontSize: 10.5 }}>{m.fromTeacher ? dmy(m.date) + " · תשובת המורה" : dmy(m.date) + " · נשלח"}</div>
               </div>
             </div>
           ))}

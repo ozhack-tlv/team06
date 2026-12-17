@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OzPro – הלוח האישי שלי",
-  description: "לוח אישי לתלמידי תיכון עמוס עוז: מבחנים, מערכת שעות, ציונים ועוד",
+  title: "הפסקה – כל מה שקורה בבית הספר, במקום אחד",
+  description: "מערכת שעות, מבחנים, שיעורים פרטניים, צ׳אט עם מורים ועוד, במקום אחד",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
