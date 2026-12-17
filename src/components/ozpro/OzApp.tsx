@@ -11,7 +11,7 @@ import { Timetable } from "./views/Timetable";
 import { Plan } from "./views/Plan";
 import { Grades } from "./views/Grades";
 import { MoedB } from "./views/MoedB";
-import { TeacherChat, type TeacherMsg } from "./views/TeacherChat";
+import { TeacherChat } from "./views/TeacherChat";
 import { LostFound } from "./views/LostFound";
 import { AiHelper, type AiMsg } from "./views/AiHelper";
 import { More } from "./views/More";
@@ -38,13 +38,12 @@ export function OzApp() {
   const [today, setToday] = useState(DEFAULT_TODAY);
   // Per-session data (kept while switching tabs, reset when the profile changes)
   const [grades, setGrades] = useState<Grade[] | null>(null);
-  const [chats, setChats] = useState<Record<string, TeacherMsg[]>>({});
   const [aiMsgs, setAiMsgs] = useState<AiMsg[]>([]);
 
   const summary = useMemo(() => (P && grades ? summarize(P, today, grades) : null), [P, grades, today]);
 
   function start(p: Profile) {
-    setP(p); setTab("today"); setGrades(null); setChats({}); setAiMsgs([]);
+    setP(p); setTab("today"); setGrades(null); setAiMsgs([]);
   }
 
   return (
@@ -91,8 +90,7 @@ export function OzApp() {
             )}
             {tab === "moedb" && <MoedB P={P} today={today} />}
             {tab === "tchat" && (
-              <TeacherChat P={P} today={today} chats={chats}
-                addMsg={(t, m) => setChats((c) => ({ ...c, [t]: [...(c[t] || []), m] }))} />
+              <TeacherChat P={P} today={today} />
             )}
             {tab === "lf" && <LostFound P={P} today={today} />}
             {tab === "ai" && <AiHelper P={P} today={today} msgs={aiMsgs} setMsgs={setAiMsgs} />}
