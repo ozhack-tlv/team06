@@ -1,10 +1,12 @@
 // npm run db: applies every SQL file in db/ that has not been applied yet, in order.
 // Each file runs once, inside a transaction. Applied files are recorded in _migrations.
 import { readdirSync, readFileSync } from "node:fs";
-import pg from "pg";
+// Neon driver: same API as pg, but connects over WebSocket (port 443),
+// which works on school networks that block the Postgres port 5432.
+import { Client } from "@neondatabase/serverless";
 import { requireDatabaseUrl } from "./env.mjs";
 
-const client = new pg.Client({ connectionString: requireDatabaseUrl() });
+const client = new Client({ connectionString: requireDatabaseUrl() });
 await client.connect();
 
 try {

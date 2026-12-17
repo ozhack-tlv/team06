@@ -1,9 +1,11 @@
 // npm run db:show            → lists the tables and how many rows each has
 // npm run db:show -- guestbook → shows the latest 20 rows of a table
-import pg from "pg";
+// Neon driver: same API as pg, but connects over WebSocket (port 443),
+// which works on school networks that block the Postgres port 5432.
+import { Client } from "@neondatabase/serverless";
 import { requireDatabaseUrl } from "./env.mjs";
 
-const client = new pg.Client({ connectionString: requireDatabaseUrl() });
+const client = new Client({ connectionString: requireDatabaseUrl() });
 await client.connect();
 
 try {
