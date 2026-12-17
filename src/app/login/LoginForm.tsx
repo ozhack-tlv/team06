@@ -32,7 +32,7 @@ export function LoginForm({ teachers }: { teachers: string[] }) {
             <rect x="34" y="34" width="52" height="52" rx="14" stroke="#A99AFF" strokeWidth="2" transform="rotate(14 60 60)" />
           </svg>
           <div className="relative">
-            <Logo size={96} />
+            <Logo size={140} />
             <h1 className="mt-10 text-4xl font-black leading-tight sm:text-5xl">
               כל מה שקורה<br />בבית הספר, <span className="text-lime">במקום אחד.</span>
             </h1>
