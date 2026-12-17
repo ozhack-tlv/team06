@@ -19,7 +19,7 @@ export function AppShell({ items, user, roleLabel, children }: { items: NavItem[
     <div className="bg-paper min-h-screen">
       {/* Desktop sidebar */}
       <aside className={"bg-grid-dark fixed inset-y-3 end-auto start-3 z-30 hidden flex-col rounded-[28px] p-3 text-white shadow-2xl transition-[width] duration-300 md:flex " + (collapsed ? "w-[76px]" : "w-[250px]")}>
-        <div className={"flex items-center py-3 " + (collapsed ? "justify-center" : "px-2")}>{collapsed ? <Logo small light /> : <Logo light />}</div>
+        <div className={"flex items-center py-3 " + (collapsed ? "justify-center" : "px-2")}><Logo light iconOnly small={collapsed} /></div>
         {!collapsed && <span className="mx-2 mb-2 w-fit rounded-full bg-lilac/20 px-3 py-1 text-xs font-bold text-lilac">{roleLabel}</span>}
         <nav className="mt-1 flex flex-1 flex-col gap-1">
           {items.map((i) => {

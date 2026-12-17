@@ -55,7 +55,7 @@ export default async function StudentHome() {
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link href="/student/ozpro" className="btn-primary btn-lilac">הלוח שלי <ArrowLeft className="size-4" /></Link>
-              <Link href="/student/lessons" className="btn-ghost border-white/20 bg-white/10 text-white hover:bg-white/20">שיעור פרטני</Link>
+              <Link href="/student/lessons" className="btn-primary btn-lime">שיעור פרטני <CalendarClock className="size-4" /></Link>
             </div>
           </div>
           <div className="pop rounded-3xl bg-white p-5 text-navy shadow-2xl">

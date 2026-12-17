@@ -24,7 +24,7 @@ async function Frame({ role, children }: { role: Role; children: ReactNode }) {
     items = [
       { href: "/student", label: "בית", icon: "home", exact: true },
       { href: "/student/ozpro", label: "הלוח שלי", icon: "board" },
-      { href: "/student/lessons", label: "שיעורים", icon: "lessons" },
+      { href: "/student/lessons", label: "שיעורים פרטניים", icon: "lessons" },
       { href: "/student/tickets", label: "פניות ותקלות", icon: "wrench" },
       { href: "/student/notifications", label: "התראות", icon: "bell", badge: n[0].n || undefined },
     ];
