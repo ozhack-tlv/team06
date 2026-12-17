@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Bell, CalendarClock, ChevronsRight, ChevronsLeft, Home, Inbox, LayoutGrid, LogOut, Megaphone, MessageSquare, Users } from "lucide-react";
+import { Bell, CalendarClock, ChevronsRight, ChevronsLeft, Home, Inbox, LayoutGrid, LogOut, Megaphone, MessageSquare, Users, Wrench } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import { Logo } from "./Logo";
 
-const ICONS = { home: Home, board: LayoutGrid, bell: Bell, lessons: CalendarClock, inbox: Inbox, users: Users, megaphone: Megaphone, chat: MessageSquare } as const;
+const ICONS = { home: Home, board: LayoutGrid, bell: Bell, lessons: CalendarClock, inbox: Inbox, users: Users, megaphone: Megaphone, chat: MessageSquare, wrench: Wrench } as const;
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; badge?: number; exact?: boolean };
 
 export function AppShell({ items, user, roleLabel, children }: { items: NavItem[]; user: { name: string; sub: string }; roleLabel: string; children: ReactNode }) {

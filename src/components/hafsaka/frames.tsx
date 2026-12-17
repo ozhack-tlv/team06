@@ -25,6 +25,7 @@ async function Frame({ role, children }: { role: Role; children: ReactNode }) {
       { href: "/student", label: "בית", icon: "home", exact: true },
       { href: "/student/ozpro", label: "הלוח שלי", icon: "board" },
       { href: "/student/lessons", label: "שיעורים", icon: "lessons" },
+      { href: "/student/tickets", label: "פניות ותקלות", icon: "wrench" },
       { href: "/student/notifications", label: "התראות", icon: "bell", badge: n[0].n || undefined },
     ];
   } else if (role === "teacher") {
@@ -36,9 +37,11 @@ async function Frame({ role, children }: { role: Role; children: ReactNode }) {
       { href: "/teacher/messages", label: "הודעות", icon: "chat", badge: m[0].n || undefined },
     ];
   } else {
+    const t = await sql`select count(*)::int as n from tickets where status = 'open'`;
     items = [
       { href: "/admin", label: "סקירה", icon: "home", exact: true },
       { href: "/admin/users", label: "משתמשים", icon: "users" },
+      { href: "/admin/tickets", label: "פניות ותקלות", icon: "wrench", badge: t[0].n || undefined },
       { href: "/admin/broadcast", label: "הודעה כללית", icon: "megaphone" },
     ];
   }
